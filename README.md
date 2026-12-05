@@ -16,7 +16,7 @@
 Laravel's built-in JSON responses work well for simple endpoints, but hand-maintained JSON payloads drift as your application grows. Protobuf and ConnectRPC give you a single source of truth without leaving Laravel:
 
 - **One schema, zero drift**: Define requests, responses, and services once in `.proto` files. `proto:build` generates matching Go handlers and TypeScript clients so your server and browser code stay in sync at compile time.
-- **Language-agnostic contracts**: Share the same `.proto` schemas with Go services, browser apps, mobile clients, or external consumers—every language generates its own typed client with no hand-written DTOs.
+- **Language-agnostic contracts**: Share the same `.proto` schemas with Go services, browser apps, mobile clients, or external consumers. Every language generates its own typed client with no hand-written DTOs.
 - **Safe schema evolution**: Numbered Protobuf fields keep payloads forward- and backward-compatible across deploys, while `buf` enforces consistent naming and catches breaking changes before you ship.
 - **Three protocols, native Laravel**: One handler serves gRPC, gRPC-Web, and Connect JSON on the same path, running right through your Laravel routes, middleware, policies, and validation rules.
 
