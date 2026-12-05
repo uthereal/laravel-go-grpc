@@ -26,87 +26,69 @@ func syncPackageJSON(
 ) (created bool, changed bool, err error) {
 	pkgPath := filepath.Join(basePath, packageJSONFile)
 	data, err := os.ReadFile(pkgPath)
+
+	var pkg map[string]any
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			return false, false, fmt.Errorf(
 				"failed to read %s -> %w", pkgPath, err,
 			)
 		}
-
-		pkg := map[string]any{
+		pkg = map[string]any{
 			"private":      true,
 			"type":         "module",
 			"dependencies": connectWebDeps,
 		}
-		err = writePackageJSON(pkgPath, pkg)
-		if err != nil {
-			return false, false, err
+		created = true
+		changed = true
+	} else {
+		err = json.Unmarshal(data, &pkg)
+		if err != nil || pkg == nil {
+			return false, false, fmt.Errorf(
+				"failed to parse %s -> %w",
+				pkgPath, errors.Join(ErrInvalidPackageJSON, err),
+			)
 		}
-		return true, true, nil
-	}
 
-	var pkg map[string]any
-	err = json.Unmarshal(data, &pkg)
-	if err != nil || pkg == nil {
-		return false, false, fmt.Errorf(
-			"failed to parse %s -> %w",
-			pkgPath, errors.Join(ErrInvalidPackageJSON, err),
-		)
-	}
-
-	deps, err := extractDependencies(pkg, pkgPath)
-	if err != nil {
-		return false, false, err
-	}
-
-	for name, version := range connectWebDeps {
-		_, ok := deps[name]
-		if !ok {
-			deps[name] = version
-			changed = true
+		var deps map[string]any
+		raw, ok := pkg["dependencies"]
+		if !ok || raw == nil {
+			deps = make(map[string]any, len(connectWebDeps))
+		} else {
+			deps, ok = raw.(map[string]any)
+			if !ok {
+				return false, false, fmt.Errorf(
+					"dependencies field in %s must be an object -> %w",
+					pkgPath, ErrInvalidPackageJSON,
+				)
+			}
 		}
-	}
-	if !changed {
-		return false, false, nil
+
+		for name, version := range connectWebDeps {
+			_, ok := deps[name]
+			if !ok {
+				deps[name] = version
+				changed = true
+			}
+		}
+		if !changed {
+			return false, false, nil
+		}
+		pkg["dependencies"] = deps
 	}
 
-	pkg["dependencies"] = deps
-	err = writePackageJSON(pkgPath, pkg)
-	if err != nil {
-		return false, false, err
-	}
-	return false, true, nil
-}
-
-// extractDependencies returns the dependencies map from pkg, initializing an
-// empty map when the key is absent.
-func extractDependencies(
-	pkg map[string]any, pkgPath string,
-) (map[string]any, error) {
-	raw, ok := pkg["dependencies"]
-	if !ok || raw == nil {
-		return make(map[string]any, len(connectWebDeps)), nil
-	}
-	deps, ok := raw.(map[string]any)
-	if !ok {
-		return nil, fmt.Errorf(
-			"dependencies field in %s must be an object -> %w",
-			pkgPath, ErrInvalidPackageJSON,
-		)
-	}
-	return deps, nil
-}
-
-// writePackageJSON marshals pkg as JSON and writes it to pkgPath.
-func writePackageJSON(pkgPath string, pkg map[string]any) error {
 	out, err := json.Marshal(pkg)
 	if err != nil {
-		return fmt.Errorf("failed to marshal %s -> %w", pkgPath, err)
+		return false, false, fmt.Errorf(
+			"failed to marshal %s -> %w", pkgPath, err,
+		)
 	}
 
 	err = os.WriteFile(pkgPath, out, 0o644)
 	if err != nil {
-		return fmt.Errorf("failed to write %s -> %w", pkgPath, err)
+		return false, false, fmt.Errorf(
+			"failed to write %s -> %w", pkgPath, err,
+		)
 	}
-	return nil
+	return created, changed, nil
 }
