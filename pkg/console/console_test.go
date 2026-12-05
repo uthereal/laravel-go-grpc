@@ -12,8 +12,24 @@ import (
 func TestCommands(t *testing.T) {
 	t.Parallel()
 
-	cmds := console.Commands(t.TempDir())
-	require.Len(t, cmds, 2)
-	assert.Equal(t, "proto:install", cmds[0].Name())
-	assert.Equal(t, "proto:build", cmds[1].Name())
+	tests := []struct {
+		name      string
+		wantNames []string
+	}{
+		{
+			name:      "returns proto:install and proto:build",
+			wantNames: []string{"proto:install", "proto:build"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			cmds := console.Commands(t.TempDir())
+			require.Len(t, cmds, len(tt.wantNames))
+			for i, want := range tt.wantNames {
+				assert.Equal(t, want, cmds[i].Name())
+			}
+		})
+	}
 }

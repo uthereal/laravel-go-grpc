@@ -12,6 +12,9 @@ import (
 	"github.com/uthereal/laravel-go-grpc"
 )
 
+// testAppKey is a 32-byte zeroed key used by test Laravel applications.
+const testAppKey = "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -72,7 +75,7 @@ func TestPackage_Register(t *testing.T) {
 			client := laraveltest.New(t, laravel.Options{
 				Env: config.NewEnv(map[string]string{
 					"APP_ENV":        "testing",
-					"APP_KEY":        "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+					"APP_KEY":        testAppKey,
 					"APP_BASE_PATH":  base,
 					"SESSION_DRIVER": "memory",
 				}),

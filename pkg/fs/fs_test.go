@@ -16,7 +16,8 @@ func TestFileExists(t *testing.T) {
 
 	dir := t.TempDir()
 	regularFile := filepath.Join(dir, "buf.yaml")
-	require.NoError(t, os.WriteFile(regularFile, []byte("version: v2\n"), 0o644))
+	err := os.WriteFile(regularFile, []byte("version: v2\n"), 0o644)
+	require.NoError(t, err)
 
 	tests := []struct {
 		name   string

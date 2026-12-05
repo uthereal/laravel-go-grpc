@@ -240,7 +240,7 @@ func TestInstallCommand_PackageJSON(t *testing.T) {
 			},
 		},
 		{
-			name: "protoc-gen-es merges missing deps preserving pinned versions",
+			name: "protoc-gen-es merges missing deps preserving pins",
 			existing: `{
   "name": "my-app",
   "dependencies": {

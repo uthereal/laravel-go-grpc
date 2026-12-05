@@ -17,6 +17,9 @@ import (
 	"github.com/uthereal/laravel-go-grpc/pkg/middleware"
 )
 
+// testAppKey is a 32-byte zeroed key used by test Laravel applications.
+const testAppKey = "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
 // postRPC dispatches a POST /rpc request through middleware.New to handler.
 func postRPC(
 	t *testing.T, contentType string, handler web.Handler,
@@ -26,7 +29,7 @@ func postRPC(
 	app, err := laravel.New(laravel.Options{
 		Env: config.NewEnv(map[string]string{
 			"APP_ENV":        "testing",
-			"APP_KEY":        "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+			"APP_KEY":        testAppKey,
 			"SESSION_DRIVER": "memory",
 		}),
 		Routes: laravel.Routes{

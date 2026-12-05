@@ -2,26 +2,33 @@
 
 ## Introduction
 
-`laravel-go-grpc` adds gRPC, gRPC-Web, and ConnectRPC to [Laravel for Go](https://laravel.com/go/) (`go.laravel.com`), powered by [Buf](https://buf.build/) and [Connect](https://connectrpc.com/). Your services mount directly on Laravel's HTTP router so every unary and streaming RPC shares Laravel's authentication, authorization, configuration, services, and tracing context.
-
-The module is organized into focused packages:
+`laravel-go-grpc` adds gRPC, gRPC-Web, and ConnectRPC to [Laravel for Go](https://laravel.com/go/) (`go.laravel.com`), powered by [Buf](https://buf.build/) and [Connect](https://connectrpc.com/). Your services mount directly on Laravel's router so every unary and streaming RPC shares your routes, middleware, policies, validation rules, and tracing context.
 
 - Root (`package grpc`): Laravel `Package` entrypoint (`grpc.New`) registering `proto:install` and `proto:build`.
-- `pkg/router`: Mount ConnectRPC service handlers onto Laravel's `*routing.Router` at their canonical procedure paths.
+- `pkg/router`: Mount ConnectRPC service handlers onto `*routing.Router` at their canonical procedure paths.
 - `pkg/middleware`: Translate upstream Laravel middleware failures into protocol-native Connect, gRPC, or gRPC-Web errors.
-- `pkg/interceptor`: Translate errors returned from unary and streaming ConnectRPC handlers into typed `*connect.Error` values.
+- `pkg/interceptor`: Translate errors returned from unary and streaming handlers into typed `*connect.Error` values.
 - `pkg/connecterr`: Map Laravel errors, context cancellations, and HTTP status codes to Connect codes while sanitizing 5xx details.
 - `pkg/console`: Laravel console commands (`proto:install` and `proto:build`) under `pkg/console/cmd/{install,build}`.
 
+## Why
+
+Laravel's built-in JSON responses work well for simple endpoints, but hand-maintained JSON payloads drift as your application grows. Protobuf and ConnectRPC give you a single source of truth without leaving Laravel:
+
+- **One schema, zero drift**: Define requests, responses, and services once in `.proto` files. `proto:build` generates matching Go handlers and TypeScript clients so your server and browser code stay in sync at compile time.
+- **Language-agnostic contracts**: Share the same `.proto` schemas with Go services, browser apps, mobile clients, or external consumers—every language generates its own typed client with no hand-written DTOs.
+- **Safe schema evolution**: Numbered Protobuf fields keep payloads forward- and backward-compatible across deploys, while `buf` enforces consistent naming and catches breaking changes before you ship.
+- **Three protocols, native Laravel**: One handler serves gRPC, gRPC-Web, and Connect JSON on the same path, running right through your Laravel routes, middleware, policies, and validation rules.
+
 ## Installation
 
-Add the module to your Laravel for Go application (requires Go 1.27 or later):
+Add the package to your Laravel for Go application (requires Go 1.27 or later):
 
 ```bash
 go get github.com/uthereal/laravel-go-grpc
 ```
 
-Register `grpc.New()` in `bootstrap/app.go` and pass your API routes to `Routes.Bare` so gRPC, gRPC-Web, and Connect clients all share the root procedure paths:
+Register `grpc.New()` in `bootstrap/app.go` and pass your API routes to `Routes.Bare` so gRPC, gRPC-Web, and Connect clients share the root procedure paths:
 
 ```go
 package bootstrap
@@ -52,13 +59,13 @@ func Options() laravel.Options {
 
 ## Scaffolding Buf configuration
 
-Run `proto:install` to create `./proto/buf.yaml` and `./proto/buf.gen.yaml` with Buf v2 defaults (`protoc-gen-go` and `protoc-gen-connect-go` enabled by default):
+Run `proto:install` to create `./proto/buf.yaml` and `./proto/buf.gen.yaml` with Buf v2 defaults (`protoc-gen-go` and `protoc-gen-connect-go` enabled):
 
 ```bash
 go run . proto:install --install-tools
 ```
 
-Pass `--protoc-gen-es` to also generate TypeScript clients into `genproto/ts/`. With `--install-tools`, `proto:install` installs `github.com/uthereal/protoc-gen-es-wasm/cmd/protoc-gen-es@latest` so TypeScript code generation works without Node.js or npm.
+Pass `--protoc-gen-es` to generate TypeScript clients into `genproto/ts/`. With `--install-tools`, `proto:install` installs `github.com/uthereal/protoc-gen-es-wasm/cmd/protoc-gen-es@latest` so TypeScript code generation works without Node.js or npm.
 
 | Flag | Default | Description |
 | --- | --- | --- |
@@ -78,7 +85,7 @@ Compile your `.proto` schemas with `proto:build`:
 go run . proto:build
 ```
 
-`proto:build` runs `buf dep update` automatically when `proto/buf.lock` does not exist (or whenever `--deps` is passed), lints schemas with `buf lint` (disable with `--lint=false`), and runs `buf generate`.
+`proto:build` runs `buf dep update` when `proto/buf.lock` is missing (or when `--deps` is passed), lints schemas with `buf lint` (disable with `--lint=false`), and runs `buf generate`.
 
 ## Mounting services
 
@@ -109,13 +116,14 @@ func API(route *routing.Router, _ *config.Config) {
 	if err != nil {
 		panic(err)
 	}
-	if _, err := rpcRouter.Mount(router.Service{Path: path, Handler: handler}); err != nil {
+	_, err = rpcRouter.Mount(router.Service{Path: path, Handler: handler})
+	if err != nil {
 		panic(err)
 	}
 }
 ```
 
-`router.New` prepends `middleware.New()` ahead of any middleware passed via `router.WithMiddleware(...)`. If you attach authentication or throttling middleware to a parent route group, place `middleware.New()` first on that group so failures serialize in the client's RPC protocol instead of HTML redirects.
+`router.New` prepends `middleware.New()` ahead of any middleware passed via `router.WithMiddleware(...)`. On parent route groups with authentication or throttling middleware, place `middleware.New()` first so failures serialize in the client's RPC protocol instead of HTML redirects.
 
 ## Error translation
 
@@ -131,15 +139,13 @@ func API(route *routing.Router, _ *config.Config) {
 
 ## Browser TypeScript clients
 
-When `--protoc-gen-es` is enabled, `proto:install` automatically creates `package.json` (or adds any missing Connect Web entries to your existing `package.json` without overwriting pinned versions):
+With `--protoc-gen-es`, `proto:install` creates `package.json` (or adds missing Connect Web dependencies without overwriting pinned versions):
 
 - `@bufbuild/protobuf`
 - `@connectrpc/connect`
 - `@connectrpc/connect-web`
 
-Install them with your JavaScript package manager (for example, `npm install`, `pnpm install`, `yarn`, or `bun install`).
-
-Create a typed client pointing at your application's root origin (`baseUrl = ''`):
+Install them with your JavaScript package manager (`npm`, `pnpm`, `yarn`, or `bun`), then create a typed client pointing at your application origin:
 
 ```ts
 import {createClient} from '@connectrpc/connect';
