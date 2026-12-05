@@ -5,7 +5,8 @@
 // [StatusToConnectCode] so failures at the HTTP middleware layer and inside
 // RPC handlers produce consistent protocol codes:
 //
-//	if err := auth.Authorize(ctx, policies.UpdatePost(&post)); err != nil {
+//	err := auth.Authorize(ctx, policies.UpdatePost(&post))
+//	if err != nil {
 //		return nil, connecterr.ToConnectError(err)
 //	}
 //

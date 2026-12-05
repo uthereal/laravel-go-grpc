@@ -10,6 +10,9 @@ import (
 	"go.laravel.com/routing"
 )
 
+// testAppKey is a 32-byte zeroed key used by test Laravel applications.
+const testAppKey = "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
 // newMountedAppHandler builds a real Laravel http.Handler with routes wired.
 func newMountedAppHandler(
 	t *testing.T, setup func(rt *routing.Router),
@@ -19,7 +22,7 @@ func newMountedAppHandler(
 	app, err := laravel.New(laravel.Options{
 		Env: config.NewEnv(map[string]string{
 			"APP_ENV":        "testing",
-			"APP_KEY":        "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+			"APP_KEY":        testAppKey,
 			"SESSION_DRIVER": "memory",
 		}),
 		Routes: laravel.Routes{

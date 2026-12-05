@@ -25,8 +25,10 @@ func TestNew(t *testing.T) {
 		{
 			name:        "ok response passes through",
 			contentType: "application/json",
-			handler:     func(_ *web.Request) *web.Response { return web.Text("ok") },
-			wantStatus:  http.StatusOK,
+			handler: func(_ *web.Request) *web.Response {
+				return web.Text("ok")
+			},
+			wantStatus: http.StatusOK,
 			check: func(t *testing.T, rec *httptest.ResponseRecorder) {
 				assert.Equal(t, "ok", rec.Body.String())
 			},
@@ -39,7 +41,8 @@ func TestNew(t *testing.T) {
 			},
 			wantStatus: http.StatusUnauthorized,
 			check: func(t *testing.T, rec *httptest.ResponseRecorder) {
-				assert.NotContains(t, rec.Header().Get("Content-Type"), "application/json")
+				ct := rec.Header().Get("Content-Type")
+				assert.NotContains(t, ct, "application/json")
 			},
 		},
 		{
@@ -123,10 +126,11 @@ func TestNew(t *testing.T) {
 			},
 			wantStatus: http.StatusOK,
 			check: func(t *testing.T, rec *httptest.ResponseRecorder) {
+				ct := rec.Header().Get("Content-Type")
+				assert.Contains(t, ct, "application/connect+proto")
 				assert.Contains(
-					t, rec.Header().Get("Content-Type"), "application/connect+proto",
+					t, rec.Body.String(), `"code":"unauthenticated"`,
 				)
-				assert.Contains(t, rec.Body.String(), `"code":"unauthenticated"`)
 			},
 		},
 	}

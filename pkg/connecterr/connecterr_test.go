@@ -76,8 +76,11 @@ func TestToConnectError(t *testing.T) {
 			wantCode: connect.CodeResourceExhausted,
 		},
 		{
-			name:     "status 408 maps to deadline exceeded",
-			err:      stubStatusError{code: http.StatusRequestTimeout, msg: "timeout"},
+			name: "status 408 maps to deadline exceeded",
+			err: stubStatusError{
+				code: http.StatusRequestTimeout,
+				msg:  "timeout",
+			},
 			wantCode: connect.CodeDeadlineExceeded,
 		},
 		{
