@@ -193,12 +193,14 @@ func (c *defaultCommand) Run(
 		switch {
 		case created:
 			con.Successf(
-				"Created %s with Connect Web dependencies. Run: npm install",
+				"Created %s with Connect Web dependencies. "+
+					"Install them with your JS package manager.",
 				pkgPath,
 			)
 		case changed:
 			con.Successf(
-				"Updated %s with Connect Web dependencies. Run: npm install",
+				"Updated %s with Connect Web dependencies. "+
+					"Install them with your JS package manager.",
 				pkgPath,
 			)
 		}

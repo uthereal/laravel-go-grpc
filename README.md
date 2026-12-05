@@ -137,11 +137,7 @@ When `--protoc-gen-es` is enabled, `proto:install` automatically creates `packag
 - `@connectrpc/connect`
 - `@connectrpc/connect-web`
 
-Install them with:
-
-```bash
-npm install
-```
+Install them with your JavaScript package manager (for example, `npm install`, `pnpm install`, `yarn`, or `bun install`).
 
 Create a typed client pointing at your application's root origin (`baseUrl = ''`):
 
