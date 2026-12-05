@@ -1,6 +1,7 @@
 package install_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -202,6 +203,130 @@ plugins:
 			}
 
 			err := runInstall(t, baseDir, tt.args...)
+			assert.ErrorIs(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestInstallCommand_PackageJSON(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		existing  string
+		args      []string
+		wantExist bool
+		check     func(t *testing.T, raw string)
+	}{
+		{
+			name:      "default run does not create package.json",
+			wantExist: false,
+		},
+		{
+			name:      "protoc-gen-es creates package.json when missing",
+			args:      []string{"--protoc-gen-es"},
+			wantExist: true,
+			check: func(t *testing.T, raw string) {
+				var pkg map[string]any
+				require.NoError(t, json.Unmarshal([]byte(raw), &pkg))
+				assert.Equal(t, true, pkg["private"])
+				assert.Equal(t, "module", pkg["type"])
+
+				deps, ok := pkg["dependencies"].(map[string]any)
+				require.True(t, ok)
+				assert.NotEmpty(t, deps["@bufbuild/protobuf"])
+				assert.NotEmpty(t, deps["@connectrpc/connect"])
+				assert.NotEmpty(t, deps["@connectrpc/connect-web"])
+			},
+		},
+		{
+			name: "protoc-gen-es merges missing deps preserving pinned versions",
+			existing: `{
+  "name": "my-app",
+  "dependencies": {
+    "alpinejs": "^3.15.0",
+    "@connectrpc/connect": "^2.0.0"
+  }
+}
+`,
+			args:      []string{"--protoc-gen-es"},
+			wantExist: true,
+			check: func(t *testing.T, raw string) {
+				var pkg map[string]any
+				require.NoError(t, json.Unmarshal([]byte(raw), &pkg))
+				assert.Equal(t, "my-app", pkg["name"])
+
+				deps, ok := pkg["dependencies"].(map[string]any)
+				require.True(t, ok)
+				assert.Equal(t, "^3.15.0", deps["alpinejs"])
+				assert.Equal(t, "^2.0.0", deps["@connectrpc/connect"])
+				assert.NotEmpty(t, deps["@bufbuild/protobuf"])
+				assert.NotEmpty(t, deps["@connectrpc/connect-web"])
+			},
+		},
+		{
+			name: "protoc-gen-es leaves package.json unchanged when complete",
+			existing: `{"name":"keep-exact","dependencies":{` +
+				`"@bufbuild/protobuf":"1.0.0",` +
+				`"@connectrpc/connect":"1.0.0",` +
+				`"@connectrpc/connect-web":"1.0.0"}}`,
+			args:      []string{"--protoc-gen-es"},
+			wantExist: true,
+			check: func(t *testing.T, raw string) {
+				assert.Contains(t, raw, `"name":"keep-exact"`)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			baseDir := createProtoProject(t, defaultGoMod)
+			pkgPath := filepath.Join(baseDir, "package.json")
+			if tt.existing != "" {
+				err := os.WriteFile(pkgPath, []byte(tt.existing), 0o644)
+				require.NoError(t, err)
+			}
+
+			err := runInstall(t, baseDir, tt.args...)
+			require.NoError(t, err)
+
+			data, err := os.ReadFile(pkgPath)
+			if !tt.wantExist {
+				assert.ErrorIs(t, err, os.ErrNotExist)
+				return
+			}
+			require.NoError(t, err)
+			tt.check(t, string(data))
+		})
+	}
+
+	errTests := []struct {
+		name     string
+		existing string
+		wantErr  error
+	}{
+		{
+			name:     "malformed package.json returns ErrInvalidPackageJSON",
+			existing: "{not valid json",
+			wantErr:  install.ErrInvalidPackageJSON,
+		},
+		{
+			name:     "non-object dependencies returns ErrInvalidPackageJSON",
+			existing: `{"dependencies": ["bad"]}`,
+			wantErr:  install.ErrInvalidPackageJSON,
+		},
+	}
+
+	for _, tt := range errTests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			baseDir := createProtoProject(t, defaultGoMod)
+			pkgPath := filepath.Join(baseDir, "package.json")
+			err := os.WriteFile(pkgPath, []byte(tt.existing), 0o644)
+			require.NoError(t, err)
+
+			err = runInstall(t, baseDir, "--protoc-gen-es")
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}

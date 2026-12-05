@@ -184,6 +184,26 @@ func (c *defaultCommand) Run(
 
 	con.Successf("Created %s and %s.", bufYAMLPath, bufGenPath)
 
+	if c.withES {
+		created, changed, err := syncPackageJSON(c.basePath)
+		if err != nil {
+			return err
+		}
+		pkgPath := filepath.Join(c.basePath, packageJSONFile)
+		switch {
+		case created:
+			con.Successf(
+				"Created %s with Connect Web dependencies. Run: npm install",
+				pkgPath,
+			)
+		case changed:
+			con.Successf(
+				"Updated %s with Connect Web dependencies. Run: npm install",
+				pkgPath,
+			)
+		}
+	}
+
 	if c.installTools {
 		err = c.runToolInstalls(ctx, con)
 		if err != nil {

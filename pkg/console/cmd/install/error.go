@@ -24,3 +24,7 @@ var ErrToolMissing = errors.New("required go binary not found in PATH")
 
 // ErrInstallFailed indicates that go install exited with an error.
 var ErrInstallFailed = errors.New("proto tool installation failed")
+
+// ErrInvalidPackageJSON indicates that package.json could not be parsed as an
+// object with a valid dependencies map.
+var ErrInvalidPackageJSON = errors.New("invalid package.json")

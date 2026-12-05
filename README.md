@@ -131,10 +131,16 @@ func API(route *routing.Router, _ *config.Config) {
 
 ## Browser TypeScript clients
 
-When `--protoc-gen-es` is enabled, install the Connect Web packages in your frontend:
+When `--protoc-gen-es` is enabled, `proto:install` automatically creates `package.json` (or adds any missing Connect Web entries to your existing `package.json` without overwriting pinned versions):
+
+- `@bufbuild/protobuf`
+- `@connectrpc/connect`
+- `@connectrpc/connect-web`
+
+Install them with:
 
 ```bash
-npm install @bufbuild/protobuf @connectrpc/connect @connectrpc/connect-web
+npm install
 ```
 
 Create a typed client pointing at your application's root origin (`baseUrl = ''`):
