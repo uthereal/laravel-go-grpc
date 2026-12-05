@@ -14,9 +14,9 @@ const packageJSONFile = "package.json"
 // connectWebDeps maps required Connect Web npm packages to their semver
 // ranges when --protoc-gen-es is enabled.
 var connectWebDeps = map[string]string{
-	"@bufbuild/protobuf":      "^2.11.0",
-	"@connectrpc/connect":     "^2.1.1",
-	"@connectrpc/connect-web": "^2.1.1",
+	"@bufbuild/protobuf":      "^2",
+	"@connectrpc/connect":     "^2",
+	"@connectrpc/connect-web": "^2",
 }
 
 // syncPackageJSON creates package.json or merges missing Connect Web
