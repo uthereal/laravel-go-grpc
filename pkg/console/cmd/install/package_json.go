@@ -60,7 +60,8 @@ func syncPackageJSON(
 	}
 
 	for name, version := range connectWebDeps {
-		if _, exists := deps[name]; !exists {
+		_, ok := deps[name]
+		if !ok {
 			deps[name] = version
 			changed = true
 		}
@@ -82,8 +83,8 @@ func syncPackageJSON(
 func extractDependencies(
 	pkg map[string]any, pkgPath string,
 ) (map[string]any, error) {
-	raw, exists := pkg["dependencies"]
-	if !exists || raw == nil {
+	raw, ok := pkg["dependencies"]
+	if !ok || raw == nil {
 		return make(map[string]any, len(connectWebDeps)), nil
 	}
 	deps, ok := raw.(map[string]any)
@@ -96,14 +97,12 @@ func extractDependencies(
 	return deps, nil
 }
 
-// writePackageJSON marshals pkg with two-space indentation and writes it to
-// pkgPath.
+// writePackageJSON marshals pkg as JSON and writes it to pkgPath.
 func writePackageJSON(pkgPath string, pkg map[string]any) error {
-	out, err := json.MarshalIndent(pkg, "", "  ")
+	out, err := json.Marshal(pkg)
 	if err != nil {
 		return fmt.Errorf("failed to marshal %s -> %w", pkgPath, err)
 	}
-	out = append(out, '\n')
 
 	err = os.WriteFile(pkgPath, out, 0o644)
 	if err != nil {
