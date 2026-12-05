@@ -1,0 +1,31 @@
+version: v2
+{{- if or .WithGo .WithConnectGo }}
+managed:
+  enabled: true
+  disable:
+    - module: buf.build/googleapis/googleapis
+      file_option: go_package
+  override:
+    - file_option: go_package_prefix
+      value: {{ printf "%q" .GoPackagePrefix }}
+{{- end }}
+{{- if or .WithGo .WithConnectGo .WithES }}
+plugins:
+{{- if .WithGo }}
+  - local: protoc-gen-go
+    out: {{ printf "%q" .GoOut }}
+    opt: [paths=source_relative]
+{{- end }}
+{{- if .WithConnectGo }}
+  - local: protoc-gen-connect-go
+    out: {{ printf "%q" .GoOut }}
+    opt: [paths=source_relative]
+{{- end }}
+{{- if .WithES }}
+  - local: protoc-gen-es
+    out: {{ printf "%q" .TSOut }}
+    opt: [target=ts, import_extension=none]
+{{- end }}
+{{- else }}
+plugins: []
+{{- end }}
