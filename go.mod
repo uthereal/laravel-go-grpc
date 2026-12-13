@@ -5,7 +5,7 @@ go 1.27
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/stretchr/testify v1.12.1
-	go.laravel.com v0.2.0
+	go.laravel.com v0.3.0
 	golang.org/x/mod v0.43.0
 )
 
